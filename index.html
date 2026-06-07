@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manuels Map Station — GIS & Spatial Analysis Expert</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-dark: #0F6E56;
+    --ink: #1a1a1a;
+    --muted: #5a5a5a;
+    --soft: #f7f6f2;
+    --white: #ffffff;
+    --border: rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--white);
+    color: var(--ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+  }
+  .nav-logo span { color: var(--teal); }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a {
+    font-size: 13px; font-weight: 500; letter-spacing: 0.5px;
+    text-transform: uppercase; color: var(--muted);
+    text-decoration: none; transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--teal); }
+  .nav-cta {
+    background: var(--ink); color: var(--white);
+    border: none; padding: 10px 22px;
+    border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; letter-spacing: 0.3px; transition: background 0.2s;
+  }
+  .nav-cta:hover { background: var(--teal); }
+
+  /* HERO */
+  .hero {
+    min-height: 92vh;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 80px 48px;
+    gap: 64px;
+    background: var(--soft);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; top: -120px; right: -120px;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: var(--teal-light);
+    opacity: 0.5;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: var(--teal-light);
+    color: var(--teal-dark);
+    font-size: 12px; font-weight: 500; letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 14px; border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(38px, 4vw, 58px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -1.5px;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 em { font-style: italic; color: var(--teal); }
+  .hero-sub {
+    font-size: 16px; color: var(--muted);
+    max-width: 460px; line-height: 1.75;
+    margin-bottom: 40px;
+  }
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--teal); color: white;
+    border: none; padding: 14px 28px;
+    border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background 0.2s; text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--teal-dark); }
+  .btn-secondary {
+    background: transparent; color: var(--ink);
+    border: 1.5px solid var(--border); padding: 14px 28px;
+    border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+    display: inline-block;
+  }
+  .btn-secondary:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* HERO VISUAL */
+  .hero-visual {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .map-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  }
+  .map-card-title {
+    font-size: 11px; font-weight: 500; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .zone-grid {
+    display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px;
+  }
+  .zone-cell {
+    aspect-ratio: 1; border-radius: 3px;
+    background: var(--teal-light); transition: background 0.1s;
+  }
+  .zone-cell.active { background: var(--teal); }
+  .zone-cell.hot { background: #5DCAA5; }
+  .zone-cell.empty { background: transparent; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat-mini { background: var(--soft); border-radius: 10px; padding: 14px 16px; }
+  .stat-mini .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700; color: var(--ink);
+  }
+  .stat-mini .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* SECTIONS */
+  section { padding: 96px 48px; }
+  .section-label {
+    font-size: 11px; font-weight: 500; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--teal); margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 3vw, 42px); font-weight: 700;
+    letter-spacing: -0.8px; color: var(--ink);
+    margin-bottom: 48px; max-width: 480px; line-height: 1.2;
+  }
+
+  /* SERVICES */
+  .services-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .service-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px; transition: all 0.25s; cursor: default;
+  }
+  .service-card:hover {
+    border-color: var(--teal); transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(29,158,117,0.12);
+  }
+  .service-icon {
+    width: 48px; height: 48px; background: var(--teal-light);
+    border-radius: 12px; display: flex; align-items: center;
+    justify-content: center; font-size: 22px; margin-bottom: 20px;
+  }
+  .service-card h3 { font-size: 16px; font-weight: 500; color: var(--ink); margin-bottom: 10px; }
+  .service-card p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .service-price { margin-top: 20px; font-size: 13px; font-weight: 500; color: var(--teal); }
+
+  /* PROCESS */
+  .process-section { background: var(--soft); }
+  .process-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0; position: relative;
+  }
+  .process-steps::before {
+    content: ''; position: absolute; top: 28px; left: 10%; right: 10%;
+    height: 1px; background: var(--teal-light);
+  }
+  .process-step { text-align: center; padding: 0 16px; }
+  .step-num {
+    width: 56px; height: 56px; background: var(--white);
+    border: 2px solid var(--teal-light); border-radius: 50%;
+    margin: 0 auto 20px; display: flex; align-items: center;
+    justify-content: center; font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700; color: var(--teal); position: relative; z-index: 1;
+  }
+  .process-step h4 { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+  .process-step p { font-size: 13px; color: var(--muted); }
+
+  /* PROJECTS */
+  .projects-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  .project-card {
+    border-radius: 16px; overflow: hidden; border: 1px solid var(--border); transition: all 0.25s;
+  }
+  .project-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.08); }
+  .project-thumb {
+    height: 180px;
+    background: linear-gradient(135deg, var(--teal-light) 0%, #9FE1CB 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; position: relative; overflow: hidden;
+  }
+  .project-thumb-label {
+    position: absolute; top: 16px; left: 16px;
+    background: var(--white); border-radius: 6px;
+    padding: 4px 10px; font-size: 11px; font-weight: 500;
+    letter-spacing: 0.5px; color: var(--teal-dark);
+  }
+  .project-info { padding: 24px; background: var(--white); }
+  .project-info h3 { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+  .project-info p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .project-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .tag {
+    font-size: 11px; font-weight: 500; background: var(--soft);
+    color: var(--muted); padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* TESTIMONIALS */
+  .testimonial-section { background: var(--ink); }
+  .testimonial-section .section-label { color: #9FE1CB; }
+  .testimonial-section .section-title { color: var(--white); }
+  .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .testimonial-card {
+    background: rgba(255,255,255,0.06); border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.1); padding: 28px;
+  }
+  .stars { color: var(--teal); font-size: 14px; margin-bottom: 14px; }
+  .testimonial-card p { font-size: 14px; color: rgba(255,255,255,0.75); line-height: 1.75; }
+  .testimonial-author { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+  .author-avatar {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: white;
+  }
+  .author-name { font-size: 13px; font-weight: 500; color: white; }
+  .author-role { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+
+  /* CTA */
+  .cta-section { background: var(--teal); text-align: center; padding: 80px 48px; }
+  .cta-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 3vw, 44px); font-weight: 700;
+    color: white; letter-spacing: -0.8px; margin-bottom: 16px;
+  }
+  .cta-section p { color: rgba(255,255,255,0.8); font-size: 16px; margin-bottom: 36px; }
+  .cta-btns { display: flex; gap: 14px; justify-content: center; }
+  .btn-white {
+    background: white; color: var(--teal-dark); border: none;
+    padding: 14px 32px; border-radius: 8px; font-size: 14px;
+    font-weight: 500; cursor: pointer; transition: opacity 0.2s; text-decoration: none;
+    display: inline-block;
+  }
+  .btn-white:hover { opacity: 0.9; }
+  .btn-outline-white {
+    background: transparent; color: white;
+    border: 1.5px solid rgba(255,255,255,0.5); padding: 14px 32px;
+    border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-block;
+  }
+  .btn-outline-white:hover { border-color: white; }
+
+  /* FOOTER */
+  footer {
+    background: var(--ink); color: rgba(255,255,255,0.5);
+    padding: 40px 48px; display: flex;
+    justify-content: space-between; align-items: center; font-size: 13px;
+  }
+  footer .logo { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: white; }
+  footer .logo span { color: var(--teal); }
+  footer a { color: rgba(255,255,255,0.5); text-decoration: none; margin-left: 24px; transition: color 0.2s; }
+  footer a:hover { color: var(--teal); }
+
+  @media (max-width: 768px) {
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 48px 20px; min-height: auto; }
+    section { padding: 64px 20px; }
+    .services-grid { grid-template-columns: 1fr; }
+    .process-steps { grid-template-columns: 1fr 1fr; gap: 32px; }
+    .process-steps::before { display: none; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .cta-btns { flex-direction: column; align-items: center; }
+    footer { flex-direction: column; gap: 16px; text-align: center; }
+    footer a { margin: 0 12px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Manuels<span>Maps</span></div>
+  <div class="nav-links">
+    <a href="#services">Services</a>
+    <a href="#projects">Projects</a>
+    <a href="#process">Process</a>
+    <a href="#contact">Contact</a>
+  </div>
+  <a href="#contact" class="nav-cta">Hire Me →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-tag">GIS · Spatial Analysis · Optimization</div>
+    <h1>Turning<br><em>Maps</em> into<br>Decisions</h1>
+    <p class="hero-sub">
+      I help researchers, governments, NGOs, and companies unlock the power of spatial data — from travel time modeling and zone stratification to MILP optimization and predictive analytics.
+    </p>
+    <div class="hero-btns">
+      <a href="#projects" class="btn-primary">View My Work</a>
+      <a href="#contact" class="btn-secondary">Get a Quote</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="map-card">
+      <div class="map-card-title">Sunyani Municipal — Zone Stratification</div>
+      <div class="zone-grid" id="zoneGrid"></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-mini"><div class="num">189</div><div class="lbl">Analysis Zones</div></div>
+      <div class="stat-mini"><div class="num">99.8%</div><div class="lbl">Model Accuracy</div></div>
+      <div class="stat-mini"><div class="num">4</div><div class="lbl">Days × 6 Frames</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="section-label">What I Offer</div>
+  <div class="section-title">Expert spatial services, delivered fast</div>
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-icon">🗺️</div>
+      <h3>GIS Analysis & Mapping</h3>
+      <p>Zone stratification, fishnet grids, spatial joins, choropleth maps. ArcGIS & QGIS expert with UTM projection expertise.</p>
+      <div class="service-price">From $400 / project</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">⏱️</div>
+      <h3>Travel Time Modeling</h3>
+      <p>Distance matrix analysis, OD matrix construction, Google Maps API integration, traffic-aware route optimization.</p>
+      <div class="service-price">From $600 / project</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🤖</div>
+      <h3>Predictive ML Modeling</h3>
+      <p>XGBoost & machine learning pipelines for spatial data. R² up to 0.9987. Python, Pandas, Scikit-learn.</p>
+      <div class="service-price">From $700 / project</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">📊</div>
+      <h3>Research & Thesis Support</h3>
+      <p>Chapter writing, methodology design, LaTeX formatting, data analysis, and result visualization for academic research.</p>
+      <div class="service-price">From $300 / chapter</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🔢</div>
+      <h3>MILP Optimization</h3>
+      <p>Mixed Integer Linear Programming for facility location, routing, resource allocation, and logistics problems.</p>
+      <div class="service-price">From $800 / project</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">📈</div>
+      <h3>Dashboards & Reporting</h3>
+      <p>Interactive HTML/Chart.js dashboards, Excel reports, and executive-ready visualizations from complex datasets.</p>
+      <div class="service-price">From $250 / dashboard</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process" class="process-section">
+  <div class="section-label">How It Works</div>
+  <div class="section-title">Simple, transparent process</div>
+  <div class="process-steps">
+    <div class="process-step">
+      <div class="step-num">1</div>
+      <h4>Brief & Scope</h4>
+      <p>You share your data and goals. I define deliverables and timeline within 24 hours.</p>
+    </div>
+    <div class="process-step">
+      <div class="step-num">2</div>
+      <h4>Analysis & Build</h4>
+      <p>I run the analysis, model, or pipeline. You receive progress updates along the way.</p>
+    </div>
+    <div class="process-step">
+      <div class="step-num">3</div>
+      <h4>Review & Refine</h4>
+      <p>Two rounds of revisions included. Your feedback shapes the final output.</p>
+    </div>
+    <div class="process-step">
+      <div class="step-num">4</div>
+      <h4>Deliver & Support</h4>
+      <p>Final files, code, and documentation delivered. 7-day post-delivery support.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label">Featured Work</div>
+  <div class="section-title">Projects that drove real impact</div>
+  <div class="projects-grid">
+    <div class="project-card">
+      <div class="project-thumb">
+        <div class="project-thumb-label">University Research</div>
+        <svg width="120" height="120" viewBox="0 0 120 120" opacity="0.3">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#1D9E75" stroke-width="2"/>
+          <circle cx="60" cy="60" r="30" fill="none" stroke="#1D9E75" stroke-width="2"/>
+          <circle cx="60" cy="60" r="10" fill="#1D9E75"/>
+          <line x1="10" y1="60" x2="110" y2="60" stroke="#1D9E75" stroke-width="1"/>
+          <line x1="60" y1="10" x2="60" y2="110" stroke="#1D9E75" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="project-info">
+        <h3>Sunyani Municipal Travel Time Optimization</h3>
+        <p>189-zone stratification with 212,000+ OD pairs. XGBoost model achieving R²=0.9987 across 4 days and 6 time frames.</p>
+        <div class="project-tags">
+          <span class="tag">ArcGIS</span><span class="tag">Python</span><span class="tag">XGBoost</span><span class="tag">MILP</span>
+        </div>
+      </div>
+    </div>
+    <div class="project-card">
+      <div class="project-thumb" style="background: linear-gradient(135deg, #E6F1FB 0%, #85B7EB 100%);">
+        <div class="project-thumb-label">NGO / Development</div>
+        <svg width="120" height="120" viewBox="0 0 120 120" opacity="0.3">
+          <rect x="15" y="15" width="90" height="90" rx="4" fill="none" stroke="#185FA5" stroke-width="2"/>
+          <rect x="25" y="25" width="30" height="30" rx="2" fill="#185FA5" opacity="0.4"/>
+          <rect x="65" y="25" width="30" height="30" rx="2" fill="#185FA5" opacity="0.2"/>
+          <rect x="25" y="65" width="30" height="30" rx="2" fill="#185FA5" opacity="0.2"/>
+          <rect x="65" y="65" width="30" height="30" rx="2" fill="#185FA5" opacity="0.6"/>
+        </svg>
+      </div>
+      <div class="project-info">
+        <h3>Healthcare Facility Accessibility Mapping</h3>
+        <p>Spatial analysis identifying underserved zones in peri-urban Ghana, supporting NGO resource allocation decisions.</p>
+        <div class="project-tags">
+          <span class="tag">QGIS</span><span class="tag">Distance Matrix</span><span class="tag">Python</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonial-section">
+  <div class="section-label">Client Feedback</div>
+  <div class="section-title">What clients say</div>
+  <div class="testimonials-grid">
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p>"Delivered a complete GIS analysis with documentation in just 5 days. The methodology was rigorous and the results were publication-ready."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">PK</div>
+        <div><div class="author-name">Prof. Kwame A.</div><div class="author-role">University of Ghana, Dept. of Planning</div></div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p>"The travel time model he built for our logistics network cut our planning time in half. Incredibly accurate and well-documented Python pipeline."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">SM</div>
+        <div><div class="author-name">Sarah M.</div><div class="author-role">Operations Lead, Supply Chain NGO</div></div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p>"His MILP optimization model helped us identify the optimal clinic locations across the region. Would hire again without hesitation."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">JA</div>
+        <div><div class="author-name">James A.</div><div class="author-role">GIS Consultant, World Bank Project</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA / CONTACT -->
+<section id="contact" class="cta-section">
+  <h2>Ready to work together?</h2>
+  <p>Tell me about your project — I respond within 24 hours.</p>
+  <div class="cta-btns">
+    <!-- REPLACE with your actual email and WhatsApp number -->
+    <a href="mailto:emmanuel.gtetteh123@gmail.com" class="btn-white">📩 Email Me</a>
+    <a href="https://wa.me/233599000755" class="btn-outline-white">💬 WhatsApp</a>
+  </div>
+</section>
+
+<footer>
+  <div class="logo">Manuels<span>Maps</span> <span style="color: rgba(255,255,255,0.3); font-family: 'DM Sans'; font-size: 13px; font-weight: 300;">· Spatial Analysis & GIS Expert</span></div>
+  <div>
+    <!-- REPLACE with your actual profile links -->
+    <a href="#">https://www.linkedin.com/feed/</a>
+    <a href="#">https://www.linkedin.com/feed/</a>
+    <a href="emmanuel.gtetteh123@gmail.com">Email</a>
+  </div>
+</footer>
+
+<script>
+  const grid = document.getElementById('zoneGrid');
+  const pattern = [
+    0,0,1,1,1,1,0,0,0,
+    0,1,1,2,2,1,1,0,0,
+    1,1,2,2,3,2,1,1,0,
+    1,2,2,3,3,3,2,1,0,
+    1,2,3,3,3,3,3,2,1,
+    0,1,2,3,3,3,2,1,0,
+    0,0,1,2,3,2,1,0,0,
+    0,0,0,1,2,1,1,0,0,
+    0,0,0,0,1,0,0,0,0,
+  ];
+  const cls = ['empty','zone-cell','zone-cell hot','zone-cell active'];
+  pattern.forEach(v => {
+    const d = document.createElement('div');
+    d.className = cls[v];
+    grid.appendChild(d);
+  });
+  const cells = grid.querySelectorAll('.zone-cell');
+  setInterval(() => {
+    cells.forEach(c => c.style.opacity = '');
+    cells[Math.floor(Math.random() * cells.length)].style.opacity = '0.4';
+  }, 800);
+</script>
+</body>
+</html>
